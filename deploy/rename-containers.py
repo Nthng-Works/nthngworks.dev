@@ -85,6 +85,20 @@ def main():
         if bootstrap.exists():
             original = bootstrap.read_text()
             bootstrap.write_text(original.replace('fps-portal-caddy-1', 'nthng-proxy'))
+        # Cached logs refer to the same container IDs, so carry them to the new
+        # names immediately instead of waiting for the next one-minute refresh.
+        logs_path = Path('/var/lib/nthng-monitor/public/logs.json')
+        if logs_path.exists():
+            logs = json.loads(logs_path.read_text())
+            for project in configuration:
+                for old, new in project['services'].values():
+                    if old in logs:
+                        previous = logs.pop(old)
+                        logs.setdefault(new, previous)
+            temporary = logs_path.with_suffix('.rename.tmp')
+            temporary.write_text(json.dumps(logs, separators=(',', ':')))
+            temporary.chmod(0o644)
+            temporary.replace(logs_path)
         print('All Compose configurations validated; container identities and start times preserved.')
 
 if __name__ == '__main__':
