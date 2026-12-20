@@ -12,6 +12,28 @@ A small corner of the internet for code, curiosity, and side quests.
 
 `monitor/` contains the private dashboard and host collector. It samples host and Docker metrics every 15 seconds, retains 24 hours of history, checks the websites every minute, and collects recent container logs and origin traffic summaries. Cloudflare cache hits and unique visitors are not measured.
 
+## Publish a commission
+
+The homepage's `/commissions` navigation link opens the client-work showcase. Published entries live in `site/commissions.json`, listed in the same order as that file. It starts empty rather than presenting invented client work.
+
+Add an object to the JSON array with `title`, `client` (the approved public client name), `summary`, `year`, and optionally `category`, `tags`, `url`, `image`, and `imageAlt`. Use an HTTPS project URL. For a screenshot, put the image in `site/images/commissions/` and use its root-relative path, such as `/images/commissions/project-name.webp`. Without a screenshot, the card displays a code-themed cover. Projects can be showcased without a public URL.
+
+For example, the shape of an entry is:
+
+```json
+{
+  "title": "Project title",
+  "client": "Approved client name",
+  "summary": "What we built and what it does.",
+  "year": 2026,
+  "category": "WEBSITE / CUSTOM BUILD",
+  "tags": ["Web development"],
+  "url": "https://example.com"
+}
+```
+
+Commit and push through the usual publish workflow. The VPS then publishes the updated gallery. This is a source-managed portfolio; no public upload form or new admin account is involved.
+
 `deploy/` contains the GitHub-first deployment workflow. The VPS pulls the public repository directly; no GitHub token or SSH private key is stored here.
 
 ## Preview and check

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,6 +49,20 @@ for identifier in re.findall(r"\$\('([^']+)'\)", app):
 assert not re.search(r'\beval\s*\(|new\s+Function\s*\(', app)
 assert 'https://skript.nthngworks.dev/' in home
 assert 'https://github.com/Nthng-Works/nthngworks.dev' in home
+commissions = json.loads((ROOT / 'site/commissions.json').read_text(encoding='utf-8'))
+assert isinstance(commissions, list)
+for entry in commissions:
+    for field in ('title', 'client', 'summary'):
+        assert isinstance(entry.get(field), str) and entry[field].strip(), field
+    assert re.fullmatch(r'20\d{2}', str(entry.get('year', ''))), 'Commission year'
+    assert isinstance(entry.get('tags', []), list) and all(isinstance(tag, str) for tag in entry.get('tags', []))
+    if entry.get('url'):
+        url = urlsplit(entry['url'])
+        assert url.scheme == 'https' and url.netloc and not url.username and not url.password
+    if entry.get('image'):
+        image = entry['image']
+        assert image.startswith('/') and not image.startswith('//') and '..' not in Path(image).parts
+        assert (ROOT / 'site' / image.lstrip('/')).is_file(), image
 
 spec = importlib.util.spec_from_file_location('collector', ROOT / 'monitor/collector.py')
 collector = importlib.util.module_from_spec(spec); spec.loader.exec_module(collector)
