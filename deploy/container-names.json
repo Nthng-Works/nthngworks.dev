@@ -1,0 +1,28 @@
+[
+  {
+    "project": "fps-portal",
+    "compose": "/opt/fps-portal/compose.yaml",
+    "services": {
+      "caddy": ["fps-portal-caddy-1", "nthng-proxy"],
+      "portal": ["fps-portal-portal-1", "fps-portal"],
+      "discord-bot": ["fps-portal-discord-bot-1", "fps-discord-bot"],
+      "radio": ["fps-portal-radio-1", "fps-radio"],
+      "radio-autodj": ["fps-portal-radio-autodj-1", "fps-autodj"]
+    }
+  },
+  {
+    "project": "nthngworks",
+    "compose": "/opt/nthngworks/compose.yaml",
+    "services": {"web": ["nthngworks-web-1", "nthng-website"]}
+  },
+  {
+    "project": "nthng-monitor",
+    "compose": "/opt/nthng-monitor/compose.yaml",
+    "services": {"dashboard": ["nthng-monitor-dashboard-1", "nthng-dashboard"]}
+  },
+  {
+    "project": "nthng-skript",
+    "compose": "/opt/skript-studio/compose.production.yaml",
+    "services": {"studio": ["nthng-skript-studio-1", "skript-studio"]}
+  }
+]

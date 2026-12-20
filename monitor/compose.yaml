@@ -1,5 +1,6 @@
 services:
   dashboard:
+    container_name: nthng-dashboard
     image: python:3.13-alpine
     command: [python, /app/server.py]
     user: '10001:10001'

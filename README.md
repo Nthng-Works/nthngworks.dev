@@ -64,6 +64,8 @@ Deployment adds the GitHub commit to local CSS and JavaScript URLs on every HTML
 
 ## VPS layout
 
+Container names are pinned using Compose `container_name` settings. The map is in `deploy/container-names.json`: `nthng-proxy`, `nthng-website`, `nthng-dashboard`, `skript-studio`, `fps-portal`, `fps-discord-bot`, `fps-radio`, and `fps-autodj`. `deploy/rename-containers.py` validates each Compose configuration and can apply the migration without restarting existing containers. Project names, service names, volumes, and internal network aliases stay the same.
+
 - Website: `/opt/nthngworks/site`
 - Dashboard: `/opt/nthng-monitor`
 - Monitor data: `/var/lib/nthng-monitor`
