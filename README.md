@@ -60,6 +60,8 @@ The live `/version.json` records the deployed GitHub SHA; the short SHA appears 
 
 The watcher also compares live files against content fingerprints from the deployed GitHub commit. If another tool overwrites the homepage, changes a tracked monitor file, or leaves stale site files behind, the next check restores the repository version. Matching commit metadata alone is not treated as proof that the live files are correct. Update both `sync.py` and `integrity.py` when reinstalling the runner.
 
+Deployment adds the GitHub commit to local CSS and JavaScript URLs on every HTML page. This prevents a new page from using an old Cloudflare/browser-cached stylesheet. File fingerprints describe these deterministic deployment outputs, including their versioned asset URLs.
+
 ## VPS layout
 
 - Website: `/opt/nthngworks/site`

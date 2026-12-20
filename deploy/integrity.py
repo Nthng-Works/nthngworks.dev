@@ -1,10 +1,19 @@
 """Compare deployed source bytes with a manifest built from GitHub source."""
 import hashlib
 import json
+import re
 from pathlib import Path
 
 def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def version_site_assets(site, commit):
+    """Give every deployed HTML page commit-specific CSS and JS URLs."""
+    pattern = re.compile(r'''((?:src|href)=["'])(/[^"'?#]+\.(?:css|js))(?:\?[^"']*)?(["'])''')
+    for path in site.rglob('*.html'):
+        text = path.read_text(encoding='utf-8')
+        text = pattern.sub(lambda match: match[1] + match[2] + '?v=' + commit + match[3], text)
+        path.write_text(text, encoding='utf-8')
 
 def build_manifest(source, commit, monitor_files):
     files = {'site/' + path.relative_to(source / 'site').as_posix(): fingerprint(path)

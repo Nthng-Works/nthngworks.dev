@@ -93,6 +93,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert integrity.live_matches(manifest_path, commit, site, monitor)
     (site / 'index.html').write_text('old corporate homepage')
     assert not integrity.live_matches(manifest_path, commit, site, monitor)
+
     (site / 'index.html').write_text('dark homepage')
     (site / 'unexpected.html').write_text('stale extra file')
     assert not integrity.live_matches(manifest_path, commit, site, monitor)
@@ -102,6 +103,18 @@ with tempfile.TemporaryDirectory() as folder:
     (monitor / 'collector.py').write_text('original collector')
     (site / 'version.json').write_text(json.dumps({'commit': 'b' * 40}))
     assert not integrity.live_matches(manifest_path, commit, site, monitor)
+
+with tempfile.TemporaryDirectory() as folder:
+    site = Path(folder)
+    page = site / 'index.html'
+    page.write_text('<link href="/styles.css"><script src="/app.js?v=old"></script><script src="https://example.com/remote.js"></script><a href="#projects">Projects</a>')
+    integrity.version_site_assets(site, 'a' * 40)
+    generated = page.read_text()
+    assert '/styles.css?v=' + 'a' * 40 in generated
+    assert '/app.js?v=' + 'a' * 40 in generated and '?v=old' not in generated
+    assert 'https://example.com/remote.js' in generated and 'href="#projects"' in generated
+    integrity.version_site_assets(site, 'b' * 40)
+    assert '?v=' + 'a' * 40 not in page.read_text()
 
 for folder in ('site','monitor','deploy'):
     for path in (ROOT / folder).rglob('*'):

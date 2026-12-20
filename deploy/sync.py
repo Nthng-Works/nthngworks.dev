@@ -12,7 +12,7 @@ import tempfile
 import time
 import urllib.request
 import urllib.error
-from integrity import build_manifest, live_matches
+from integrity import build_manifest, live_matches, version_site_assets
 
 BASE = Path('/opt/nthngworks-deploy')
 REPO = BASE / 'repo'
@@ -48,7 +48,7 @@ def check_live(commit):
         status, content = web_status('https://nthngworks.dev' + path + '?deploy=' + commit)
         if status != 200:
             raise RuntimeError('Public resource failed: ' + path)
-        if path == '/' and (b'data-theme="dark"' not in content or b'src="/app.js"' not in content):
+        if path == '/' and (b'data-theme="dark"' not in content or not re.search(rb'src="/app\.js(?:\?[^\"]*)?"', content)):
             raise RuntimeError('Public homepage does not contain the deployed dark layout')
     for path in ('/', '/api/metrics', '/api/logs?container=anything'):
         if web_status('https://status.nthngworks.dev' + path)[0] != 401:
@@ -103,6 +103,7 @@ def main():
                     raise RuntimeError('Deployment source cannot contain symlinks')
                 source.extractall(release, filter='data')
             run('python3', str(release / 'tests/check.py'), cwd=release)
+            version_site_assets(release / 'site', commit)
             backup = BASE / 'backups' / (datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + commit[:7])
             backup.mkdir(parents=True)
             shutil.copytree(SITE, backup / 'site')
