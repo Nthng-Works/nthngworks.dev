@@ -19,12 +19,12 @@ def build_manifest(source, commit, monitor_files):
     files = {'site/' + path.relative_to(source / 'site').as_posix(): fingerprint(path)
              for path in (source / 'site').rglob('*') if path.is_file()}
     files.update({'monitor/' + name: fingerprint(source / 'monitor' / name) for name in monitor_files})
-    return {'commit': commit, 'files': files}
+    return {'format': 2, 'commit': commit, 'files': files}
 
 def live_matches(manifest_path, commit, site, monitor):
     try:
         manifest = json.loads(manifest_path.read_text())
-        if manifest['commit'] != commit or not manifest['files']:
+        if manifest.get('format') != 2 or manifest['commit'] != commit or not manifest['files']:
             return False
         expected_site = {name[5:] for name in manifest['files'] if name.startswith('site/')}
         actual_site = {path.relative_to(site).as_posix() for path in site.rglob('*')
