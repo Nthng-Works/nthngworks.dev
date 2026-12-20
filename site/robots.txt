@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /healthz
+Disallow: /status
+Disallow: /docs/
+Sitemap: https://nthngworks.dev/sitemap.xml

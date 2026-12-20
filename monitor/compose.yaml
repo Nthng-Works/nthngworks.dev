@@ -1,0 +1,34 @@
+services:
+  dashboard:
+    image: python:3.13-alpine
+    command: [python, /app/server.py]
+    user: '10001:10001'
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    cpus: 0.25
+    pids_limit: 48
+    volumes:
+      - ./server.py:/app/server.py:ro
+      - ./index.html:/app/index.html:ro
+      - /var/lib/nthng-monitor/public:/data:ro
+    networks:
+      edge:
+        aliases: [nthng-monitor]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9120/api/metrics',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+networks:
+  edge:
+    external: true
+    name: fps-portal_default

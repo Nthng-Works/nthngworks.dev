@@ -1,0 +1,22 @@
+[Unit]
+Description=Nthngworks read-only VPS metrics collector
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/nthng-monitor/collector.py
+Restart=always
+RestartSec=10
+UMask=0027
+Environment=MONITOR_DATA=/var/lib/nthng-monitor
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/nthng-monitor
+MemoryMax=128M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

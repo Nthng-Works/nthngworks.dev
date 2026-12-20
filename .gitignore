@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+credentials.json
+*login*.txt
+*.pem
+*.key
+*.sqlite*
+*.log
+*.jsonl
+__pycache__/
+*.pyc
+.openai/
+.DS_Store
+.deploy/
