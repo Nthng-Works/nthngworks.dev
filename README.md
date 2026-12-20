@@ -36,6 +36,8 @@ This checks, commits, and pushes source to GitHub `main`. The VPS checks that br
 
 The live `/version.json` records the deployed GitHub SHA; the short SHA appears in the footer. Source changes must reach GitHub before they reach the VPS. Changes to the deployment runner itself require reinstalling that runner from GitHub; normal site and dashboard updates are automatic.
 
+The watcher also compares live files against content fingerprints from the deployed GitHub commit. If another tool overwrites the homepage, changes a tracked monitor file, or leaves stale site files behind, the next check restores the repository version. Matching commit metadata alone is not treated as proof that the live files are correct. Update both `sync.py` and `integrity.py` when reinstalling the runner.
+
 ## VPS layout
 
 - Website: `/opt/nthngworks/site`

@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,6 +60,34 @@ assert collector.host_metrics(raw,None,10)['cpu'] is None
 for text in ('token=example-secret','Authorization: Bearer example-secret','Authorization: Basic example-secret','Bearer example-secret'):
     assert 'example-secret' not in collector.redact(text)
 
+spec = importlib.util.spec_from_file_location('integrity', ROOT / 'deploy/integrity.py')
+integrity = importlib.util.module_from_spec(spec); spec.loader.exec_module(integrity)
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    site, monitor = root / 'site', root / 'monitor'
+    site.mkdir(); monitor.mkdir()
+    (site / 'index.html').write_text('dark homepage')
+    (monitor / 'collector.py').write_text('original collector')
+    commit = 'a' * 40
+    (site / 'version.json').write_text(json.dumps({'commit': commit}))
+    # Runtime version metadata is deliberately not part of the source manifest.
+    manifest = integrity.build_manifest(root, commit, ['collector.py'])
+    manifest['files'].pop('site/version.json')
+    manifest_path = root / 'manifest.json'
+    manifest_path.write_text(json.dumps(manifest))
+    assert integrity.live_matches(manifest_path, commit, site, monitor)
+    (site / 'index.html').write_text('old corporate homepage')
+    assert not integrity.live_matches(manifest_path, commit, site, monitor)
+    (site / 'index.html').write_text('dark homepage')
+    (site / 'unexpected.html').write_text('stale extra file')
+    assert not integrity.live_matches(manifest_path, commit, site, monitor)
+    (site / 'unexpected.html').unlink()
+    (monitor / 'collector.py').write_text('changed collector')
+    assert not integrity.live_matches(manifest_path, commit, site, monitor)
+    (monitor / 'collector.py').write_text('original collector')
+    (site / 'version.json').write_text(json.dumps({'commit': 'b' * 40}))
+    assert not integrity.live_matches(manifest_path, commit, site, monitor)
+
 for folder in ('site','monitor','deploy'):
     for path in (ROOT / folder).rglob('*'):
         if path.is_file():
@@ -66,4 +95,4 @@ for folder in ('site','monitor','deploy'):
             if path.suffix in ('.html','.css','.js','.py','.ps1','.md','.yaml','.service','.timer'):
                 text = path.read_text(encoding='utf-8')
                 assert not re.search(r'(?:github_pat_|ghp_)[A-Za-z0-9_]{20,}|-----BEGIN (?:OPENSSH|RSA|EC) PRIVATE KEY', text), path
-print('PASS: Python syntax, local resources, section links, browser bindings, dark default, no dynamic code execution, metric calculations, redaction, and source credential checks.')
+print('PASS: source checks, browser bindings, dark default, metric calculations, redaction, credentials, and deployment drift detection (homepage, extra files, monitor, version).')

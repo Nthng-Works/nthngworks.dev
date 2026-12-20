@@ -12,6 +12,7 @@ import tempfile
 import time
 import urllib.request
 import urllib.error
+from integrity import build_manifest, live_matches
 
 BASE = Path('/opt/nthngworks-deploy')
 REPO = BASE / 'repo'
@@ -44,8 +45,11 @@ def check_live(commit):
     if status != 200 or json.loads(body)['commit'] != commit:
         raise RuntimeError('Public version does not match the GitHub commit')
     for path in ('/', '/app.js', '/styles.css', '/privacy.html', '/terms.html', '/cookies.html'):
-        if web_status('https://nthngworks.dev' + path + '?deploy=' + commit)[0] != 200:
+        status, content = web_status('https://nthngworks.dev' + path + '?deploy=' + commit)
+        if status != 200:
             raise RuntimeError('Public resource failed: ' + path)
+        if path == '/' and (b'data-theme="dark"' not in content or b'src="/app.js"' not in content):
+            raise RuntimeError('Public homepage does not contain the deployed dark layout')
     for path in ('/', '/api/metrics', '/api/logs?container=anything'):
         if web_status('https://status.nthngworks.dev' + path)[0] != 401:
             raise RuntimeError('Dashboard authentication check failed: ' + path)
@@ -80,8 +84,13 @@ def main():
             raise RuntimeError('Unexpected commit identifier')
         deployed_file, failed_file = BASE / 'deployed-commit', BASE / 'failed-commit'
         deployed = deployed_file.read_text().strip() if deployed_file.exists() else ''
-        if commit == deployed or (failed_file.exists() and commit == failed_file.read_text().strip()):
+        if failed_file.exists() and commit == failed_file.read_text().strip():
             return
+        manifest_file = BASE / 'deployed-files.json'
+        if commit == deployed:
+            if live_matches(manifest_file, commit, SITE, MONITOR):
+                return
+            print('Live files differ from GitHub; restoring the verified commit.', flush=True)
         if deployed:
             git('merge-base', '--is-ancestor', deployed, commit)
         with tempfile.TemporaryDirectory(prefix='release-', dir=BASE) as folder:
@@ -123,6 +132,9 @@ def main():
                 failed_file.write_text(commit + '\n')
                 raise
             deployed_file.write_text(commit + '\n')
+            manifest_temp = manifest_file.with_suffix('.tmp')
+            manifest_temp.write_text(json.dumps(build_manifest(release, commit, FILES)))
+            manifest_temp.replace(manifest_file)
             if failed_file.exists():
                 failed_file.unlink()
             print('Deployed verified GitHub main commit ' + commit, flush=True)
