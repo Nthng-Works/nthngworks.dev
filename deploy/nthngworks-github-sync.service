@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy nthngworks.dev from verified GitHub main
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/nthngworks-deploy/sync.py
+TimeoutStartSec=600
+Environment=GIT_TERMINAL_PROMPT=0

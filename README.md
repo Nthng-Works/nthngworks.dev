@@ -1,0 +1,59 @@
+# nthngworks.dev
+
+A small corner of the internet for code, curiosity, and side quests.
+
+- **Website:** https://nthngworks.dev/
+- **Private VPS dashboard:** https://status.nthngworks.dev/
+- **Skript Studio:** https://skript.nthngworks.dev/ (separate project)
+
+## Source
+
+`site/` contains the dependency-free website: dark by default, an optional remembered light theme, a browser-only mini terminal, a command palette (Ctrl/Cmd K), a pixel canvas with pointer and keyboard support, and four hidden discoveries. Terminal commands are a fixed set of browser interactions; they never execute on the server. Preferences and discoveries are stored only in local storage.
+
+`monitor/` contains the private dashboard and host collector. It samples host and Docker metrics every 15 seconds, retains 24 hours of history, checks the websites every minute, and collects recent container logs and origin traffic summaries. Cloudflare cache hits and unique visitors are not measured.
+
+`deploy/` contains the GitHub-first deployment workflow. The VPS pulls the public repository directly; no GitHub token or SSH private key is stored here.
+
+## Preview and check
+
+```sh
+python -m http.server 4173 --directory site
+python tests/check.py
+node --check site/app.js
+```
+
+Open http://localhost:4173/. No packages or build step are needed. The optional `/version.json` endpoint exists only on the deployed website.
+
+## Publish
+
+On Windows:
+
+```powershell
+./deploy/publish.ps1 -Message 'Describe the change'
+```
+
+This checks, commits, and pushes source to GitHub `main`. The VPS checks that branch every minute. It fetches the GitHub commit, requires a fast-forward from the previous deployed commit, validates it, backs up the current files, deploys, and checks public resources and dashboard authentication. A failed deployment restores the previous files. The same failed commit is skipped until a new commit is pushed or its failure marker is cleared.
+
+The live `/version.json` records the deployed GitHub SHA; the short SHA appears in the footer. Source changes must reach GitHub before they reach the VPS. Changes to the deployment runner itself require reinstalling that runner from GitHub; normal site and dashboard updates are automatic.
+
+## VPS layout
+
+- Website: `/opt/nthngworks/site`
+- Dashboard: `/opt/nthng-monitor`
+- Monitor data: `/var/lib/nthng-monitor`
+- GitHub checkout, backups, and deployment state: `/opt/nthngworks-deploy`
+- GitHub watcher: `nthngworks-github-sync.timer` / `.service`
+- Host collector: `nthng-monitor.service`
+
+Useful commands:
+
+```sh
+sudo systemctl status nthngworks-github-sync.timer
+sudo journalctl -u nthngworks-github-sync.service -n 40
+sudo systemctl start nthngworks-github-sync.service
+sudo cat /opt/nthngworks-deploy/deployed-commit
+```
+
+Existing Caddy routes and authentication are maintained on the VPS. They are intentionally not copied into this public repo because they contain runtime configuration and password hashes. The monitor web container has no public host port and no Docker socket. Only the separate host collector reads Docker state.
+
+Credentials, live metrics, access logs, and databases are excluded from Git. Dashboard credentials remain root-only at `/opt/nthng-monitor/credentials.json`. Do not upload that file or the local login handout.
