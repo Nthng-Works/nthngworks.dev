@@ -81,3 +81,8 @@ sudo cat /opt/nthngworks-deploy/deployed-commit
 Existing Caddy routes and authentication are maintained on the VPS. They are intentionally not copied into this public repo because they contain runtime configuration and password hashes. The monitor web container has no public host port and no Docker socket. Only the separate host collector reads Docker state.
 
 Credentials, live metrics, access logs, and databases are excluded from Git. Dashboard credentials remain root-only at `/opt/nthng-monitor/credentials.json`. Do not upload that file or the local login handout.
+
+## Brand assets
+
+The selected geometric wordmark and bracket-n symbol are in site/brand as transparent PNGs and outlined SVGs. The canonical download uses dark nthng, white works, and a peach dot. Website headers use the same outlined glyphs with theme-aware fills to remain readable on dark and light backgrounds. No visitor font installation is required.
+
